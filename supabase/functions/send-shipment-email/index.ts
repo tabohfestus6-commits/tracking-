@@ -1,6 +1,6 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 
-const RESEND_API_KEY = Deno.env.get("RESEND_API_KEY") ?? "REDACTED_RESEND_API_KEY";
+const RESEND_API_KEY = Deno.env.get("RESEND_API_KEY");
 const FROM_EMAIL    = Deno.env.get("FROM_EMAIL")     ?? "contact@primelogisticstrace.com";
 const FROM_NAME     = Deno.env.get("FROM_NAME")      ?? "PrimeLogistics Trace";
 const WEB_URL       = Deno.env.get("WEB_URL")        ?? "https://primelogisticstrace.com";
