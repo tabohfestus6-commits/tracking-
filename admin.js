@@ -4,8 +4,8 @@
 'use strict';
 
 // --- Supabase ---
-const SUPABASE_URL = 'https://rmbfhrmiuaezjopqtccx.supabase.co';
-const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InJtYmZocm1pdWFlempvcHF0Y2N4Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODM3OTY5MDcsImV4cCI6MjA5OTM3MjkwN30.4jYoBn_MNKln73hKp9hzFuOgpIat_IFDLQV-LIux0eo';
+const SUPABASE_URL = 'https://jxkbemsggofgvvtjwpsv.supabase.co';
+const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imp4a2JlbXNnZ29mZ3Z2dGp3cHN2Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTYzMTAxNTQsImV4cCI6MjExMTg4NjE1NH0.6x42t91fW6YQnwrMJlZxruS7PLvQCjluZeUyXEn8MQY';
 const db = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 const EDGE_FUNCTION_URL = `${SUPABASE_URL}/functions/v1/send-shipment-email`;
 
@@ -221,7 +221,7 @@ document.getElementById('login-form')?.addEventListener('submit', async e => {
   await new Promise(r => setTimeout(r, 700));
 
   if (u === ADMIN_CREDS.username && p === ADMIN_CREDS.password) {
-    sessionStorage.setItem('gft_cmd', '1');
+    sessionStorage.setItem('plt_cmd', '1');
     mountDashboard();
   } else {
     err.classList.remove('hidden');
@@ -275,6 +275,7 @@ function togglePwd() {
   const f = document.getElementById('admin-password');
   f.type = f.type === 'password' ? 'text' : 'password';
 }
+const togglePwdVisibility = togglePwd;
 
 window.addEventListener('DOMContentLoaded', () => {
   if (sessionStorage.getItem('plt_cmd') === '1') mountDashboard();
@@ -366,7 +367,14 @@ function showPanel(id) {
 // -------------------------------------
 async function loadShipments() {
   const { data, error } = await db.from('shipments').select('*').order('updated_at', { ascending: false });
-  if (error) { console.error('loadShipments error:', error); toast('? Failed to load shipments: ' + error.message, true); return; }
+  if (error) {
+    console.error('loadShipments error:', error);
+    toast('❌ Failed to load shipments: ' + error.message, true);
+    renderDashTable();
+    renderAllTable();
+    updateStats();
+    return;
+  }
   if (data) allShipments = data;
   renderDashTable();
   renderAllTable();
@@ -477,7 +485,12 @@ function populateSelects() {
 }
 
 async function loadQuotes() {
-  const { data } = await db.from('quote_requests').select('*').order('created_at', { ascending: false });
+  const { data, error } = await db.from('quote_requests').select('*').order('created_at', { ascending: false });
+  if (error) {
+    console.error('loadQuotes error:', error);
+    setEl('stat-quotes', 0);
+    return;
+  }
   setEl('stat-quotes', data?.length ?? 0);
   const tbody = document.getElementById('quotes-tbody');
   if (!tbody) return;
@@ -580,7 +593,7 @@ async function geocodePromise(_, address) {
   const encoded = encodeURIComponent(address);
   const url = `https://nominatim.openstreetmap.org/search?q=${encoded}&format=json&limit=1`;
   const res = await fetch(url, {
-    headers: { 'Accept-Language': 'en', 'User-Agent': 'NexshipmentTrace/1.0' }
+    headers: { 'Accept-Language': 'en', 'User-Agent': 'CargoSyncGlobal/1.0' }
   });
   const data = await res.json();
   if (data && data.length > 0) {
@@ -1134,13 +1147,13 @@ function getEmailTemplate(p) {
     'Customs Hold':      { color:'#dc2626', gradStart:'#dc2626', gradEnd:'#991b1b', icon:'🔒', badge:'CUSTOMS HOLD',      headline:'Your Shipment Requires Attention',   body:'Your shipment has been temporarily held at customs for inspection. This is a standard procedure for international shipments. Our team is actively working to resolve this as quickly as possible.' },
     'Customs Cleared':   { color:'#059669', gradStart:'#059669', gradEnd:'#047857', icon:'✅', badge:'CUSTOMS CLEARED',   headline:'Customs Clearance Successful',      body:'Excellent news! Your shipment has successfully passed all customs inspections and is now continuing its journey to the final destination.' },
     'Out for Delivery':  { color:'#d97706', gradStart:'#d97706', gradEnd:'#b45309', icon:'🚚', badge:'OUT FOR DELIVERY',  headline:'Your Package Arrives Today',        body:'Your shipment is now on the delivery vehicle and is scheduled to arrive at your address today. Please ensure someone is available to receive the package.' },
-    'Delivered':         { color:'#16a34a', gradStart:'#16a34a', gradEnd:'#15803d', icon:'🎉', badge:'DELIVERED',         headline:'Your Shipment Has Been Delivered',  body:'Your shipment has been successfully delivered to the destination address. Thank you for trusting Nexshipment with your logistics needs. We hope to serve you again.' },
+    'Delivered':         { color:'#16a34a', gradStart:'#16a34a', gradEnd:'#15803d', icon:'🎉', badge:'DELIVERED',         headline:'Your Shipment Has Been Delivered',  body:'Your shipment has been successfully delivered to the destination address. Thank you for trusting Cargo SyncGlobal with your logistics needs. We hope to serve you again.' },
     'On Hold':           { color:'#b45309', gradStart:'#b45309', gradEnd:'#92400e', icon:'⏸️', badge:'ON HOLD',           headline:'Your Shipment Is Currently On Hold', body:'Your shipment has been temporarily placed on hold. Our support team has been notified and will work to resolve the issue promptly. Please do not hesitate to contact us for more details.' },
   };
   const cfg = statusCfg[p.status] || { color:'#4f46e5', gradStart:'#4f46e5', gradEnd:'#7c3aed', icon:'📦', badge:'STATUS UPDATE', headline:'Your Shipment Status Has Been Updated', body:'Your shipment status has been updated. Please check your tracking page for the latest information.' };
 
   const dateStr = new Date(p.updated_at).toLocaleString('en-US', { weekday:'long', year:'numeric', month:'long', day:'numeric', hour:'2-digit', minute:'2-digit', timeZoneName:'short' });
-  const trackUrl = `https://nexshipment.com/track.html?track=${encodeURIComponent(p.tracking_number)}`;
+  const trackUrl = `https://cargosyncglobal.com/track.html?track=${encodeURIComponent(p.tracking_number)}`;
   const hasReason = p.status_reason && p.status_reason.trim() !== '';
   const year = new Date().getFullYear();
 
@@ -1155,7 +1168,7 @@ function getEmailTemplate(p) {
 <body style="margin:0;padding:0;background-color:#eef2f7;font-family:'Segoe UI',Roboto,Helvetica,Arial,sans-serif;-webkit-font-smoothing:antialiased;">
 
 <!-- Preheader (hidden) -->
-<div style="display:none;max-height:0;overflow:hidden;mso-hide:all;">${cfg.headline} — Tracking #${p.tracking_number} · Nexshipment</div>
+<div style="display:none;max-height:0;overflow:hidden;mso-hide:all;">${cfg.headline} — Tracking #${p.tracking_number} · Cargo SyncGlobal</div>
 
 <table width="100%" cellpadding="0" cellspacing="0" border="0" style="background-color:#eef2f7;min-height:100vh;">
 <tr><td align="center" style="padding:40px 16px;">
@@ -1168,7 +1181,7 @@ function getEmailTemplate(p) {
       <td style="background:#0b1120;border-radius:16px 16px 0 0;padding:24px 40px;text-align:center;">
         <table width="100%" cellpadding="0" cellspacing="0" border="0"><tr>
           <td style="text-align:left;">
-            <span style="color:#ffffff;font-size:22px;font-weight:800;letter-spacing:-0.5px;">NEX<span style="color:#FF8C00;">SHIPMENT</span></span>
+            <span style="color:#ffffff;font-size:22px;font-weight:800;letter-spacing:-0.5px;">CARGO <span style="color:#FF8C00;">SYNCGLOBAL</span></span>
           </td>
           <td style="text-align:right;">
             <span style="background:rgba(255,255,255,0.08);color:rgba(255,255,255,0.55);font-size:11px;font-weight:600;padding:5px 12px;border-radius:20px;letter-spacing:0.5px;">SHIPMENT NOTIFICATION</span>
@@ -1269,11 +1282,11 @@ function getEmailTemplate(p) {
         <table width="100%" cellpadding="0" cellspacing="0" border="0"><tr>
           <td style="width:50%;padding-right:16px;">
             <p style="margin:0 0 4px;color:#374151;font-size:13px;font-weight:600;">📧 Email Support</p>
-            <a href="mailto:contact@nexshipment.com" style="color:#FF8C00;font-size:13px;text-decoration:none;">contact@nexshipment.com</a>
+            <a href="mailto:contact@cargosyncglobal.com" style="color:#FF8C00;font-size:13px;text-decoration:none;">contact@cargosyncglobal.com</a>
           </td>
           <td style="width:50%;padding-left:16px;border-left:1px solid #f1f5f9;">
             <p style="margin:0 0 4px;color:#374151;font-size:13px;font-weight:600;">🌐 Track Online</p>
-            <a href="https://nexshipment.com" style="color:#FF8C00;font-size:13px;text-decoration:none;">nexshipment.com</a>
+            <a href="https://cargosyncglobal.com" style="color:#FF8C00;font-size:13px;text-decoration:none;">cargosyncglobal.com</a>
           </td>
         </tr></table>
       </td>
@@ -1282,10 +1295,10 @@ function getEmailTemplate(p) {
     <!-- ── FOOTER ── -->
     <tr>
       <td style="background:#0b1120;border-radius:0 0 16px 16px;padding:28px 40px;text-align:center;">
-        <p style="margin:0 0 8px;color:rgba(255,255,255,0.9);font-size:14px;font-weight:700;">NEX<span style="color:#FF8C00;">SHIPMENT</span></p>
+        <p style="margin:0 0 8px;color:rgba(255,255,255,0.9);font-size:14px;font-weight:700;">CARGO <span style="color:#FF8C00;">SYNCGLOBAL</span></p>
         <p style="margin:0 0 12px;color:rgba(255,255,255,0.4);font-size:12px;line-height:1.6;">1400 Logistics Blvd, Houston, TX 77032, United States</p>
-        <p style="margin:0;color:rgba(255,255,255,0.25);font-size:11px;">© ${year} Nexshipment. All rights reserved. · <a href="https://nexshipment.com" style="color:rgba(255,255,255,0.35);text-decoration:none;">nexshipment.com</a></p>
-        <p style="margin:12px 0 0;color:rgba(255,255,255,0.2);font-size:10px;">You received this email because you have a shipment registered with Nexshipment. Do not reply to this automated message.</p>
+        <p style="margin:0;color:rgba(255,255,255,0.25);font-size:11px;">© ${year} Cargo SyncGlobal. All rights reserved. · <a href="https://cargosyncglobal.com" style="color:rgba(255,255,255,0.35);text-decoration:none;">cargosyncglobal.com</a></p>
+        <p style="margin:12px 0 0;color:rgba(255,255,255,0.2);font-size:10px;">You received this email because you have a shipment registered with Cargo SyncGlobal. Do not reply to this automated message.</p>
       </td>
     </tr>
 
@@ -1342,7 +1355,7 @@ async function handleUpdateWithEmail(shipmentData, shouldNotify) {
       const subject = subjectMap[status] || `Shipment Update: ${status} — ${tracking_number}`;
 
       // Call Supabase Edge Function (deployed with --no-verify-jwt, no CORS issues)
-      const res = await fetch('https://rmbfhrmiuaezjopqtccx.supabase.co/functions/v1/send-email', {
+      const res = await fetch(`${SUPABASE_URL}/functions/v1/send-email`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ to: client_email, subject, html: htmlBody })
@@ -1609,7 +1622,7 @@ document.getElementById('create-shipment-form')?.addEventListener('submit', asyn
 function autoGenId() {
   const y = new Date().getFullYear();
   const r = String(Math.floor(Math.random()*900)+100);
-  document.getElementById('cs-tracking').value = `PLT-${y}-${r}`;
+  document.getElementById('cs-tracking').value = `CSG-${y}-${r}`;
 }
 // Alias used by admin.html button
 const generateTrackingId = autoGenId;
@@ -2077,4 +2090,4 @@ style.textContent = `
 `;
 document.head.appendChild(style);
 
-console.log('%c🚀 PLT Command Centre', 'color:#FF8C00;font-size:16px;font-weight:bold;');
+console.log('%c🚀 Cargo SyncGlobal Command Centre', 'color:#FF8C00;font-size:16px;font-weight:bold;');
